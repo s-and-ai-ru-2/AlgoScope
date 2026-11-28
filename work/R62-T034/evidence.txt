@@ -1,0 +1,5 @@
+=== R62-T034 Evidence ===
+v20.20.2
+10.8.2
+vitest/4.1.7 darwin-arm64 node-v20.20.2
+Edges A->B(2), B->C(3), A->C(9) -> shortest A->C=5, unreachable=Infinity, snapshots immutable
