@@ -1,0 +1,5 @@
+=== R62-T033 Evidence ===
+v20.20.2
+10.8.2
+vitest/4.1.7 darwin-arm64 node-v20.20.2
+Inserted car, cat; search(ca)=false, startsWith(ca)=true; reinserted car without duplicate terminal state
