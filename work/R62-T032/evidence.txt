@@ -1,0 +1,5 @@
+=== R62-T032 Evidence ===
+v20.20.2
+10.8.2
+vitest/4.1.7 darwin-arm64 node-v20.20.2
+Preconditions verified: src/algorithms/greedy/jobSequencingSteps.js lines 23-39 (profit > 0, deadline > 0, jobs.length > 0) and line 86 tie-break
