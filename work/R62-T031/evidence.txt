@@ -1,0 +1,5 @@
+=== R62-T031 Evidence ===
+v20.20.2
+10.8.2
+vitest/4.1.7 darwin-arm64 node-v20.20.2
+Fixture: [2, 4, 6, 8] targets: 2 (idx 0), 8 (idx 3), 5 (miss -1); singleton [7]; empty []; duplicate [4, 2, 4, 8] -> idx 0
