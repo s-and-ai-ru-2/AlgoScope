@@ -26,7 +26,11 @@ export const mooreVotingSources = {
 }
 
 const arr = [2,2,1,1,1,2,2];
-console.log(mooreVoting(arr));`,
+console.log(mooreVoting(arr));
+
+// Boundary case: array with only one element
+const boundaryArr = [7];
+console.log(mooreVoting(boundaryArr));`,
     },
 
     python: {

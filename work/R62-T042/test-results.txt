@@ -1,0 +1,14 @@
+
+> algoscope@1.13.0 test
+> vitest run src/algorithms/course/r62-t042.test.js
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.7 [39m[90m/Users/drishtijain1/AlgoScope[39m
+
+ [32m✓[39m src/algorithms/course/r62-t042.test.js [2m([22m[2m1 test[22m[2m)[22m[32m 4[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m   Start at [22m 12:47:49
+[2m   Duration [22m 161ms[2m (transform 20ms, setup 0ms, import 29ms, tests 4ms, environment 0ms)[22m
+
