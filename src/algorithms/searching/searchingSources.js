@@ -1,7 +1,14 @@
+/**
+ * Displayed source-code snippets for searching algorithms.
+ * Kept strictly separate from step generators (`linearSearchSteps`, `binarySearchSteps`)
+ * and UI visualizers so displayed code strings are never treated as replay steps.
+ */
 export const searchingSources = {
   linearSearch: {
     javascript: {
-      code: `function linearSearch(arr, target) {
+      code: `// Scan left-to-right and return the first matching index, or -1 if absent.
+// Example: linearSearch([10, 25, 30, 45], 30) === 2
+function linearSearch(arr, target) {
   for (let i = 0; i < arr.length; i++) {
     if (arr[i] === target) return i;
   }
