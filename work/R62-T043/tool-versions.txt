@@ -1,0 +1,6 @@
+R62-T043 — Tool Versions
+
+Node.js: v26.13.0
+npm: 11.20.0
+Vitest: 4.1.7 (darwin-arm64, node-v26.13.0)
+Vite: 7.1.11 (darwin-arm64, node-v26.13.0)
