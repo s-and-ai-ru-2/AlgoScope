@@ -211,7 +211,8 @@ export const countingSortSources = {
 }
 
 export function getCountingSortSource(language = 'javascript') {
-  return countingSortSources[language] ?? countingSortSources.javascript
+  const lang = String(language).toLowerCase()
+  return countingSortSources[lang] ?? countingSortSources.javascript
 }
 
 export function resolveCountingSortLine(language, lineKey) {
@@ -224,62 +225,76 @@ export function resolveCountingSortLine(language, lineKey) {
   )
 }
 
-export function generateCountingSortSteps(inputArray) {
-  const arr = [...inputArray]
-  const steps = []
+export function computeCountingSort(inputArray = []) {
+  const arr = Array.isArray(inputArray) ? [...inputArray] : []
   const n = arr.length
+  const events = []
+
+  if (
+    arr.some(
+      (val) => typeof val !== 'number' || !Number.isInteger(val) || val < 0
+    )
+  ) {
+    throw new RangeError('Counting Sort only supports non-negative integers')
+  }
+
+  if (n === 0) {
+    events.push({
+      kind: 'start',
+      array: [],
+      length: 0,
+      max: 0,
+    })
+    events.push({
+      kind: 'complete',
+      array: [],
+      sortedIndices: [],
+      length: 0,
+    })
+    return {
+      sorted: [],
+      length: 0,
+      max: 0,
+      events,
+    }
+  }
+
   const max = Math.max(...arr)
   const count = new Array(max + 1).fill(0)
 
-  steps.push(
-    createStep({
-      lineKey: 'function',
-      type: 'start',
-      array: arr,
-      message: 'Counting Sort starts.',
-      variables: { n, max },
-      duration: 700,
-    })
-  )
+  events.push({
+    kind: 'start',
+    array: [...arr],
+    length: n,
+    max,
+  })
 
-  steps.push(
-    createStep({
-      lineKey: 'setup',
-      type: 'setup',
-      array: arr,
-      message: `Initialized count array of size ${max + 1}.`,
-      variables: { n, max },
-      duration: 500,
-    })
-  )
+  events.push({
+    kind: 'setup',
+    array: [...arr],
+    length: n,
+    max,
+  })
 
   for (let i = 0; i < n; i++) {
     count[arr[i]]++
-    steps.push(
-      createStep({
-        lineKey: 'countOccurrences',
-        type: 'active',
-        array: arr,
-        indices: [i],
-        message: `Value ${arr[i]} found. Increment count[${arr[i]}].`,
-        variables: { i, val: arr[i], countAtVal: count[arr[i]] },
-        duration: 400,
-      })
-    )
+    events.push({
+      kind: 'countOccurrences',
+      array: [...arr],
+      i,
+      val: arr[i],
+      countAtVal: count[arr[i]],
+    })
   }
 
   for (let i = 1; i <= max; i++) {
     count[i] += count[i - 1]
-    steps.push(
-      createStep({
-        lineKey: 'prefixSum',
-        type: 'outer-loop',
-        array: arr,
-        message: `Compute prefix sum: count[${i}] = ${count[i]}.`,
-        variables: { i, prefixSum: count[i] },
-        duration: 300,
-      })
-    )
+    events.push({
+      kind: 'prefixSum',
+      array: [...arr],
+      i,
+      prefixSum: count[i],
+    })
   }
 
   const output = new Array(n)
@@ -289,45 +304,155 @@ export function generateCountingSortSteps(inputArray) {
     output[pos] = val
     count[val]--
 
-    steps.push(
-      createStep({
-        lineKey: 'placeElements',
-        type: 'insert',
-        array: arr,
-        indices: [i],
-        message: `Place ${val} at output index ${pos} (from count[${val}]).`,
-        variables: { i, val, pos, newCount: count[val] },
-        duration: 600,
-      })
-    )
+    events.push({
+      kind: 'placeElements',
+      array: [...arr],
+      i,
+      val,
+      pos,
+      newCount: count[val],
+    })
   }
 
   for (let i = 0; i < n; i++) {
     arr[i] = output[i]
-    steps.push(
-      createStep({
-        lineKey: 'copyBack',
-        type: 'insert',
-        array: arr,
-        indices: [i],
-        message: `Copy ${output[i]} back to original array at index ${i}.`,
-        variables: { i, val: arr[i] },
-        duration: 400,
-      })
-    )
+    events.push({
+      kind: 'copyBack',
+      array: [...arr],
+      i,
+      val: arr[i],
+    })
   }
 
-  steps.push(
-    createStep({
-      lineKey: 'complete',
-      type: 'complete',
-      array: arr,
-      sortedIndices: Array.from({ length: n }, (_, index) => index),
-      message: 'Counting Sort is complete.',
-      variables: { n },
-      duration: 900,
-    })
-  )
+  events.push({
+    kind: 'complete',
+    array: [...arr],
+    sortedIndices: Array.from({ length: n }, (_, index) => index),
+    length: n,
+  })
+
+  return {
+    sorted: [...arr],
+    length: n,
+    max,
+    events,
+  }
+}
+
+export function buildCountingSortReplaySteps(computation) {
+  if (
+    !computation ||
+    !Array.isArray(computation.events) ||
+    computation.events.length === 0
+  ) {
+    return []
+  }
+
+  const steps = []
+
+  for (const ev of computation.events) {
+    switch (ev.kind) {
+      case 'start':
+        steps.push(
+          createStep({
+            lineKey: 'function',
+            type: 'start',
+            array: ev.array,
+            message: 'Counting Sort starts.',
+            variables: { n: ev.length, max: ev.max },
+            duration: 700,
+          })
+        )
+        break
+      case 'setup':
+        steps.push(
+          createStep({
+            lineKey: 'setup',
+            type: 'setup',
+            array: ev.array,
+            message: `Initialized count array of size ${ev.max + 1}.`,
+            variables: { n: ev.length, max: ev.max },
+            duration: 500,
+          })
+        )
+        break
+      case 'countOccurrences':
+        steps.push(
+          createStep({
+            lineKey: 'countOccurrences',
+            type: 'active',
+            array: ev.array,
+            indices: [ev.i],
+            message: `Value ${ev.val} found. Increment count[${ev.val}].`,
+            variables: { i: ev.i, val: ev.val, countAtVal: ev.countAtVal },
+            duration: 400,
+          })
+        )
+        break
+      case 'prefixSum':
+        steps.push(
+          createStep({
+            lineKey: 'prefixSum',
+            type: 'outer-loop',
+            array: ev.array,
+            message: `Compute prefix sum: count[${ev.i}] = ${ev.prefixSum}.`,
+            variables: { i: ev.i, prefixSum: ev.prefixSum },
+            duration: 300,
+          })
+        )
+        break
+      case 'placeElements':
+        steps.push(
+          createStep({
+            lineKey: 'placeElements',
+            type: 'insert',
+            array: ev.array,
+            indices: [ev.i],
+            message: `Place ${ev.val} at output index ${ev.pos} (from count[${ev.val}]).`,
+            variables: {
+              i: ev.i,
+              val: ev.val,
+              pos: ev.pos,
+              newCount: ev.newCount,
+            },
+            duration: 600,
+          })
+        )
+        break
+      case 'copyBack':
+        steps.push(
+          createStep({
+            lineKey: 'copyBack',
+            type: 'insert',
+            array: ev.array,
+            indices: [ev.i],
+            message: `Copy ${ev.val} back to original array at index ${ev.i}.`,
+            variables: { i: ev.i, val: ev.val },
+            duration: 400,
+          })
+        )
+        break
+      case 'complete':
+        steps.push(
+          createStep({
+            lineKey: 'complete',
+            type: 'complete',
+            array: ev.array,
+            sortedIndices: ev.sortedIndices,
+            message: 'Counting Sort is complete.',
+            variables: { n: ev.length },
+            duration: 900,
+          })
+        )
+        break
+      default:
+        break
+    }
+  }
 
   return steps
+}
+
+export function generateCountingSortSteps(inputArray) {
+  return buildCountingSortReplaySteps(computeCountingSort(inputArray))
 }
