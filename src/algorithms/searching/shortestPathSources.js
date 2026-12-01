@@ -1,3 +1,12 @@
+/**
+ * Displayed source-code snippets for shortest-path and MST algorithms.
+ * Kept separate from step generators and UI canvas components.
+ *
+ * Selected primary snippet (`dijkstra` / `network` / `python`):
+ * - Displayed example: `dijkstra({'A': {'B': 1, 'C': 4}, 'B': {'C': 2}, 'C': {}}, 'A')` -> `{'A': 0, 'B': 1, 'C': 3}`.
+ * - Unsupported input: passing a `start` node not present in `graph` (e.g. `'Z'`) raises `KeyError`
+ *   at `graph[u].items()`, and non-dict `graph` inputs raise `AttributeError` / `TypeError`.
+ */
 export const shortestPathSources = {
   dijkstra: {
     network: {
@@ -23,6 +32,8 @@ export const shortestPathSources = {
       },
       python: {
         code: `import heapq
+# Example: dijkstra({'A': {'B': 1, 'C': 4}, 'B': {'C': 2}, 'C': {}}, 'A') -> {'A': 0, 'B': 1, 'C': 3}
+# Unsupported input: start node missing from graph raises KeyError at graph[u].items()
 def dijkstra(graph, start):
     dists = {node: float('inf') for node in graph}
     dists[start] = 0
