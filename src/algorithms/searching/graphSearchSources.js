@@ -1,3 +1,15 @@
+/**
+ * Displayed source snippets for Graph Search (`bfs` and `dfs`).
+ * Keeps source strings separate from UI components (`VisualizerPage`, `CanvasSearching`)
+ * and does not emit animation/replay steps.
+ *
+ * Selected primary snippet (`bfs` / `javascript`):
+ * - Supported inputs: node IDs `1..9` present in the snippet's embedded `graph` adjacency list.
+ * - Unsupported input: passing a `startNode` absent from `graph` (e.g., `99`, `null`, or `undefined`)
+ *   or supplying an external graph object. Because the displayed `bfs(startNode)` closes over the
+ *   hardcoded `graph` and does not check `startNode in graph`, `graph[node] || []` yields `[]` and
+ *   logs the missing `startNode` once instead of rejecting or returning empty.
+ */
 export const graphSearchSources = {
   bfs: {
     javascript: {
