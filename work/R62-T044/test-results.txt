@@ -1,0 +1,18 @@
+R62-T044 — Queue Using Two Stacks
+Student: Drishti Jain
+Student ID: 2601010129
+Section: B
+
+1. Focused tests
+Command: npm test -- src/algorithms/course/r62-t044.test.js
+Result: 1 test file passed; 4 tests passed; 0 failed.
+
+2. Production build
+Command: npm run build
+Result: Passed.
+Build completed successfully. Only non-blocking Node deprecation and Vite chunk-size warnings were reported.
+
+3. Lint
+Command: npm run lint
+Result: Passed.
+No ESLint errors or warnings.

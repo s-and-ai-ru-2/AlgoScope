@@ -1,0 +1,7 @@
+R62-T044 — Tool Versions
+
+Operating system: macOS (darwin-arm64)
+Node.js: v26.13.0
+npm: 11.20.0
+Vitest: 4.1.7
+Vite: 7.1.11
