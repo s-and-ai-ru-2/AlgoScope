@@ -281,162 +281,382 @@ export function resolveMaximalRectangleLine(language, lineKey) {
   )
 }
 
-export function generateMaximalRectangleSteps(matrixInput) {
-  const steps = []
-  if (!matrixInput || matrixInput.length === 0) return steps
+export function createStack(initialItems = []) {
+  const items = Array.isArray(initialItems) ? [...initialItems] : []
+
+  return {
+    push(value) {
+      items.push(value)
+      return items.length
+    },
+    pop() {
+      if (items.length === 0) return undefined
+      return items.pop()
+    },
+    peek() {
+      if (items.length === 0) return undefined
+      return items[items.length - 1]
+    },
+    drain() {
+      const drained = []
+      while (items.length > 0) {
+        drained.push(items.pop())
+      }
+      return drained
+    },
+    isEmpty() {
+      return items.length === 0
+    },
+    size() {
+      return items.length
+    },
+    toArray() {
+      return [...items]
+    },
+    clear() {
+      items.length = 0
+    },
+  }
+}
+
+export function executeStackOperations(operations = [], initialItems = []) {
+  const stack = createStack(initialItems)
+  const popped = []
+
+  for (const operation of operations) {
+    if (!operation) continue
+    switch (operation.type) {
+      case 'push':
+        stack.push(operation.value)
+        break
+      case 'pop':
+        if (!stack.isEmpty()) {
+          popped.push(stack.pop())
+        }
+        break
+      case 'drain':
+        popped.push(...stack.drain())
+        break
+      case 'clear':
+        stack.clear()
+        break
+      default:
+        break
+    }
+  }
+
+  return {
+    popped,
+    remaining: stack.toArray(),
+    isEmpty: stack.isEmpty(),
+    size: stack.size(),
+  }
+}
+
+export function computeMaximalRectangle(matrixInput) {
+  if (!Array.isArray(matrixInput) || matrixInput.length === 0) {
+    return {
+      maxArea: 0,
+      rows: 0,
+      cols: 0,
+      matrix: [],
+      heights: [],
+      events: [],
+    }
+  }
 
   const matrix = matrixInput.map((row) => row.map((val) => String(val)))
   const rows = matrix.length
-  const cols = matrix[0].length
+  const cols = matrix[0]?.length ?? 0
+
+  if (cols === 0) {
+    return {
+      maxArea: 0,
+      rows,
+      cols: 0,
+      matrix,
+      heights: [],
+      events: [],
+    }
+  }
+
   const heights = new Array(cols).fill(0)
+  const events = []
   let maxArea = 0
 
-  steps.push(
-    createStep({
-      lineKey: 'setup',
-      type: 'start',
-      matrix,
-      currentRow: -1,
-      array: [...heights],
-      stack: [],
-      message: 'Starting Maximal Rectangle. Initializing empty heights array.',
-      variables: { rows, cols, maxArea },
-      duration: 800,
-    })
-  )
+  events.push({
+    kind: 'start',
+    row: -1,
+    heights: [...heights],
+    stack: [],
+    rows,
+    cols,
+    maxArea,
+  })
 
   for (let row = 0; row < rows; row++) {
     for (let col = 0; col < cols; col++) {
       heights[col] = matrix[row][col] === '1' ? heights[col] + 1 : 0
     }
 
-    steps.push(
-      createStep({
-        lineKey: 'updateHeights',
-        type: 'active',
-        matrix,
-        currentRow: row,
-        array: [...heights],
-        stack: [],
-        message: `Row ${row}: Updated heights array. Cells with '0' reset height to 0.`,
-        variables: { row, maxArea },
-        duration: 1000,
-      })
-    )
+    events.push({
+      kind: 'updateHeights',
+      row,
+      heights: [...heights],
+      stack: [],
+      maxArea,
+    })
 
-    const stack = []
+    const stack = createStack()
 
     for (let i = 0; i <= cols; i++) {
       const currentHeight = i === cols ? 0 : heights[i]
 
-      steps.push(
-        createStep({
-          lineKey: 'stackLoop',
-          type: 'outer-loop',
-          matrix,
-          currentRow: row,
-          array: [...heights],
-          stack: [...stack],
-          indices: i < cols ? [i] : [],
-          message:
-            i === cols
-              ? `Row ${row} ended. Flushing remaining stack.`
-              : `Row ${row}: Process column ${i} (height: ${currentHeight}).`,
-          variables: { row, col: i, maxArea },
-          duration: 600,
-        })
-      )
+      events.push({
+        kind: 'stackLoop',
+        row,
+        col: i,
+        currentHeight,
+        heights: [...heights],
+        stack: stack.toArray(),
+        maxArea,
+      })
 
       while (
-        stack.length > 0 &&
-        (i === cols || currentHeight < heights[stack[stack.length - 1]])
+        !stack.isEmpty() &&
+        (i === cols || currentHeight < heights[stack.peek()])
       ) {
-        steps.push(
-          createStep({
-            lineKey: 'whileLoop',
-            type: 'compare',
-            matrix,
-            currentRow: row,
-            array: [...heights],
-            stack: [...stack],
-            indices: [i, stack[stack.length - 1]],
-            message: `Height ${currentHeight} < stack top ${heights[stack[stack.length - 1]]}. Monotonic property broken.`,
-            variables: { row, col: i, maxArea },
-            duration: 700,
-          })
-        )
+        const peekIndex = stack.peek()
+        events.push({
+          kind: 'compare',
+          row,
+          col: i,
+          currentHeight,
+          peekIndex,
+          peekHeight: heights[peekIndex],
+          heights: [...heights],
+          stack: stack.toArray(),
+          maxArea,
+        })
 
         const topIndex = stack.pop()
         const h = heights[topIndex]
-        const w = stack.length === 0 ? i : i - stack[stack.length - 1] - 1
+        const w = stack.isEmpty() ? i : i - stack.peek() - 1
         const area = h * w
 
-        steps.push(
-          createStep({
-            lineKey: 'popAndCalc',
-            type: 'calculate',
-            matrix,
-            currentRow: row,
-            array: [...heights],
-            stack: [...stack],
-            indices: [topIndex],
-            message: `Pop col ${topIndex}. Height = ${h}, Width = ${w}, Area = ${area}.`,
-            variables: { row, h, w, area, maxArea },
-            duration: 850,
-          })
-        )
+        events.push({
+          kind: 'popAndCalc',
+          row,
+          col: i,
+          topIndex,
+          h,
+          w,
+          area,
+          heights: [...heights],
+          stack: stack.toArray(),
+          maxArea,
+        })
 
         if (area > maxArea) {
           maxArea = area
-          steps.push(
-            createStep({
-              lineKey: 'updateMax',
-              type: 'update',
-              matrix,
-              currentRow: row,
-              array: [...heights],
-              stack: [...stack],
-              message: `New Max Area found: ${maxArea}!`,
-              variables: { row, maxArea },
-              duration: 800,
-            })
-          )
+          events.push({
+            kind: 'updateMax',
+            row,
+            heights: [...heights],
+            stack: stack.toArray(),
+            maxArea,
+          })
         }
       }
 
       if (i < cols) {
         stack.push(i)
+        events.push({
+          kind: 'push',
+          row,
+          col: i,
+          heights: [...heights],
+          stack: stack.toArray(),
+          maxArea,
+        })
+      }
+    }
+  }
+
+  events.push({
+    kind: 'complete',
+    row: -1,
+    heights: [...heights],
+    stack: [],
+    maxArea,
+  })
+
+  return {
+    maxArea,
+    rows,
+    cols,
+    matrix,
+    heights: [...heights],
+    events,
+  }
+}
+
+export function buildMaximalRectangleReplaySteps(computation) {
+  if (
+    !computation ||
+    !Array.isArray(computation.events) ||
+    computation.events.length === 0
+  ) {
+    return []
+  }
+
+  const { matrix, cols, events } = computation
+  const steps = []
+
+  for (const ev of events) {
+    switch (ev.kind) {
+      case 'start':
+        steps.push(
+          createStep({
+            lineKey: 'setup',
+            type: 'start',
+            matrix,
+            currentRow: ev.row,
+            array: ev.heights,
+            stack: ev.stack,
+            message:
+              'Starting Maximal Rectangle. Initializing empty heights array.',
+            variables: { rows: ev.rows, cols: ev.cols, maxArea: ev.maxArea },
+            duration: 800,
+          })
+        )
+        break
+      case 'updateHeights':
+        steps.push(
+          createStep({
+            lineKey: 'updateHeights',
+            type: 'active',
+            matrix,
+            currentRow: ev.row,
+            array: ev.heights,
+            stack: ev.stack,
+            message: `Row ${ev.row}: Updated heights array. Cells with '0' reset height to 0.`,
+            variables: { row: ev.row, maxArea: ev.maxArea },
+            duration: 1000,
+          })
+        )
+        break
+      case 'stackLoop':
+        steps.push(
+          createStep({
+            lineKey: 'stackLoop',
+            type: 'outer-loop',
+            matrix,
+            currentRow: ev.row,
+            array: ev.heights,
+            stack: ev.stack,
+            indices: ev.col < cols ? [ev.col] : [],
+            message:
+              ev.col === cols
+                ? `Row ${ev.row} ended. Flushing remaining stack.`
+                : `Row ${ev.row}: Process column ${ev.col} (height: ${ev.currentHeight}).`,
+            variables: { row: ev.row, col: ev.col, maxArea: ev.maxArea },
+            duration: 600,
+          })
+        )
+        break
+      case 'compare':
+        steps.push(
+          createStep({
+            lineKey: 'whileLoop',
+            type: 'compare',
+            matrix,
+            currentRow: ev.row,
+            array: ev.heights,
+            stack: ev.stack,
+            indices: [ev.col, ev.peekIndex],
+            message: `Height ${ev.currentHeight} < stack top ${ev.peekHeight}. Monotonic property broken.`,
+            variables: { row: ev.row, col: ev.col, maxArea: ev.maxArea },
+            duration: 700,
+          })
+        )
+        break
+      case 'popAndCalc':
+        steps.push(
+          createStep({
+            lineKey: 'popAndCalc',
+            type: 'calculate',
+            matrix,
+            currentRow: ev.row,
+            array: ev.heights,
+            stack: ev.stack,
+            indices: [ev.topIndex],
+            message: `Pop col ${ev.topIndex}. Height = ${ev.h}, Width = ${ev.w}, Area = ${ev.area}.`,
+            variables: {
+              row: ev.row,
+              h: ev.h,
+              w: ev.w,
+              area: ev.area,
+              maxArea: ev.maxArea,
+            },
+            duration: 850,
+          })
+        )
+        break
+      case 'updateMax':
+        steps.push(
+          createStep({
+            lineKey: 'updateMax',
+            type: 'update',
+            matrix,
+            currentRow: ev.row,
+            array: ev.heights,
+            stack: ev.stack,
+            message: `New Max Area found: ${ev.maxArea}!`,
+            variables: { row: ev.row, maxArea: ev.maxArea },
+            duration: 800,
+          })
+        )
+        break
+      case 'push':
         steps.push(
           createStep({
             lineKey: 'push',
             type: 'push',
             matrix,
-            currentRow: row,
-            array: [...heights],
-            stack: [...stack],
-            indices: [i],
-            message: `Push col ${i} to stack.`,
-            variables: { row, maxArea },
+            currentRow: ev.row,
+            array: ev.heights,
+            stack: ev.stack,
+            indices: [ev.col],
+            message: `Push col ${ev.col} to stack.`,
+            variables: { row: ev.row, maxArea: ev.maxArea },
             duration: 650,
           })
         )
-      }
+        break
+      case 'complete':
+        steps.push(
+          createStep({
+            lineKey: 'complete',
+            type: 'complete',
+            matrix,
+            currentRow: ev.row,
+            array: ev.heights,
+            stack: ev.stack,
+            message: `Finished! Maximal Rectangle Area is ${ev.maxArea}.`,
+            variables: { maxArea: ev.maxArea },
+            duration: 900,
+          })
+        )
+        break
+      default:
+        break
     }
   }
 
-  steps.push(
-    createStep({
-      lineKey: 'complete',
-      type: 'complete',
-      matrix,
-      currentRow: -1,
-      array: [...heights],
-      stack: [],
-      message: `Finished! Maximal Rectangle Area is ${maxArea}.`,
-      variables: { maxArea },
-      duration: 900,
-    })
-  )
-
   return steps
+}
+
+export function generateMaximalRectangleSteps(matrixInput) {
+  return buildMaximalRectangleReplaySteps(computeMaximalRectangle(matrixInput))
 }
